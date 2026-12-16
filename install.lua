@@ -154,9 +154,9 @@ if lualzw.decompress(compressedLogistics) ~= logisticsRawStr then
 end
 
 print("Installing Logistics...")
-local logisticsFile = io.open("factory/logistics.lua", "wb")
+local logisticsFile = io.open("factory/logistics.lzw", "w+b")
 if logisticsFile == nil then
-  error("Failed to open factory/logistics.lua!")
+  error("Failed to open factory/logistics.lzw!")
 end
 logisticsFile:write(compressedLogistics)
 logisticsFile:close()
@@ -176,13 +176,13 @@ if lualzw.decompress(compressedFactory) ~= factoryRawStr then
 end
 
 print("Installing Factory...")
-local factoryFile = io.open("factory/factory.lua", "wb")
+local factoryFile = io.open("factory/factory.lzw", "w+b")
 if factoryFile == nil then
-  error("Failed to open factory/factory.lua!")
+  error("Failed to open factory/factory.lzw!")
 end
 factoryFile:write(compressedFactory)
 factoryFile:close()
 
-if wget("run.lua", "https://github.com/NikkiOfTheValley/factory/raw/refs/heads/main/run.lua") < 0 then
+if wget("factory/run.lua", "https://github.com/NikkiOfTheValley/factory/raw/refs/heads/main/run.lua") < 0 then
   error("Failed to install Factory run script!")
 end
