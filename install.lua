@@ -59,7 +59,7 @@ end
 -- The lualzw library is required to compress the
 -- Factory and Logistics scripts, so it is installed
 -- and `require()`ed first.
-local lualzw = require("lualzw")
+local lualzw = require("factory.lualzw")
 
 if wget(nil, "https://basalt.madefor.cc/2.5/install.lua", true, "compressed") < 0 then
   print("Failed to run Basalt install script from basalt.madefor.cc, trying downloading from GitHub!")
