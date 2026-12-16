@@ -2,7 +2,7 @@
 -- main event loop for the Logistics library.
 -- Author: NikkiOfTheValley
 
-local version = "Factory v0.1"
+local version = "Factory v0.1.0"
 
 local pretty = require("cc.pretty")
 local basalt = require("basalt")

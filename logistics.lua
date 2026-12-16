@@ -4,11 +4,20 @@
 -- Author: NikkiOfTheValley
 
 local Logistics = {}
-Logistics.version = "Logistics v0.1"
+Logistics.version = "Logistics v0.1.1"
 
 local pretty = require("cc.pretty")
 Logistics.ticker = peripheral.find("Create_StockTicker")
 Logistics.requester = peripheral.find("Create_RedstoneRequester")
+
+if Logistics.ticker == nil then
+  error("Couldn't find the Stock Ticker!")
+end
+
+if Logistics.requester == nil then
+  error("Couldn't find the Redstone Requester!")
+end
+
 
 Logistics.defaultConfig = {
   -- Holds all the recipes that can be used,
