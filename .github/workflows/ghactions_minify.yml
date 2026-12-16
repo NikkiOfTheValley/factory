@@ -20,10 +20,13 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Install Darklua
+      
+      - name: Install darklua
         run: |
-          curl -L https://github.com -o darklua.zip
+          gh release download v0.19.0 \
+          --repo seaofvoices/darklua \
+          --pattern '*-linux-x86_64.zip' \
+          --output darklua.zip
           unzip darklua.zip
           chmod +x darklua
           sudo mv darklua /usr/local/bin/
