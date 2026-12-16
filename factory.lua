@@ -2,6 +2,8 @@
 -- main event loop for the Logistics library.
 -- Author: NikkiOfTheValley
 
+local version = "Factory v0.1"
+
 local pretty = require("cc.pretty")
 local basalt = require("basalt")
 
@@ -174,7 +176,7 @@ end
 frame:addLabel({
   x = 2,
   y = 1,
-  text = logistics.version,
+  text = version,
   foreground = palette.lava,
 })
 
@@ -689,7 +691,10 @@ creditsPageFrame:addList({
   items = {
     "NikkiOfTheValley - Developer",
     "Chara-kori - Artist",
+    "NikkiOfTheValley - " .. logistics.version .. " - Developer",
     "Pyroxenium - Basalt 2.5 - UI Framework",
+    "Rochet2 - lualzw - Compression",
+    "Sebastian Steinhauer - msgpack.lua - Table Encoding",
   },
 })
 

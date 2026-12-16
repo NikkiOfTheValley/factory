@@ -4,7 +4,7 @@
 -- Author: NikkiOfTheValley
 
 local Logistics = {}
-Logistics.version = "Factory Logistics v0.1"
+Logistics.version = "Logistics v0.1"
 
 local pretty = require("cc.pretty")
 Logistics.ticker = peripheral.find("Create_StockTicker")
