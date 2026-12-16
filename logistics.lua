@@ -1,3 +1,8 @@
+-- Logistics library. A more flexible version
+-- of Create's Factory Gauges, meant for
+-- processes with more than 9 unique inputs.
+-- Author: NikkiOfTheValley
+
 local Logistics = {}
 Logistics.version = "Factory Logistics v0.1"
 

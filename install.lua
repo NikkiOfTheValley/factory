@@ -1,3 +1,8 @@
+-- Factory install script, installs all of Factory's
+-- dependencies and installs and compresses Factory's
+-- scripts.
+-- Author: NikkiOfTheValley
+
 local function wgetStr(url)
   local response, err = http.get(url)
   local content = nil

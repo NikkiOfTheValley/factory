@@ -1,3 +1,7 @@
+-- Factory main script. Handles the UI and the
+-- main event loop for the Logistics library.
+-- Author: NikkiOfTheValley
+
 local pretty = require("cc.pretty")
 local basalt = require("basalt")
 
