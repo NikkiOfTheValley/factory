@@ -1,0 +1,70 @@
+name: Release
+
+# Controls when the workflow will run
+on:
+  # Triggers the workflow on pushing a tag
+  push:
+    tags:
+      - 'v*' # Triggers when pushing tags like v0.1.1
+
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+# A workflow run is made up of one or more jobs that can run sequentially or in parallel
+jobs:
+  minify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Download minified scripts
+        id: download-artifact
+        uses: dawidd6/action-download-artifact@<REF>
+        with:
+            # Optional, GitHub token, a Personal Access Token with `public_repo` scope if needed
+            # Required, if the artifact is from a different repo
+            # Required, if the repo is private a Personal Access Token with `repo` scope is needed or GitHub token in a job where the permissions `action` scope set to `read`
+            github_token: ${{secrets.GITHUB_TOKEN}}
+            # Optional, workflow file name or ID
+            # If not specified, will be inferred from run_id (if run_id is specified), or will be the current workflow
+            workflow: ghactions_minify.yml
+            # If no workflow is set and workflow_search set to true, then the most recent workflow matching
+            # all other criteria will be looked up instead of using the current workflow
+            workflow_search: false
+            # Optional, the status or conclusion of a completed workflow to search for
+            # Can be one of a workflow conclusion:
+            #   "failure", "success", "neutral", "cancelled", "skipped", "timed_out", "action_required"
+            # Or a workflow status:
+            #   "completed", "in_progress", "queued"
+            # Use the empty string ("") to ignore status or conclusion in the search
+            workflow_conclusion: success
+            # Optional, will use the specified branch. Defaults to all branches
+            branch: main
+            # Optional, uploaded artifact name,
+            # will download all artifacts if not specified
+            # and extract them into respective subdirectories
+            # https://github.com/actions/download-artifact#download-all-artifacts
+            # is treated as a regular expression if input name_is_regexp is true
+            # will download only those artifacts with a name that matches this regular expression
+            # https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions
+            name: minified-lua
+            # Optional, a directory where to extract artifact(s), defaults to the current directory
+            path: ./dist/
+            # Optional, check the workflow run to whether it has an artifact
+            # then will get the last available artifact from the previous workflow
+            # default false, just try to download from the last one
+            check_artifacts: true
+        
+      - name: Zip unminified scripts
+        run: find . -name "*.lua" -print | zip ./dist/lua.zip -@
+
+      - name: Create GitHub Release and Upload Assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            ./dist/minified-lua.zip \
+            ./dist/lua.zip \
+            --title "Release ${{ github.ref_name }}" \
+            --generate-notes
