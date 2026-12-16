@@ -51,9 +51,8 @@ local function wget(filename, url, run, ...)
 end
 
 shell.run("mkdir factory")
-shell.run("cd factory")
 
-if wget("lualzw.lua", "https://raw.githubusercontent.com/Rochet2/lualzw/refs/heads/master/lualzw.lua") < 0 then
+if wget("factory/lualzw.lua", "https://raw.githubusercontent.com/Rochet2/lualzw/refs/heads/master/lualzw.lua") < 0 then
   error("Failed to install lualzw!")
 end
 
@@ -68,6 +67,8 @@ if wget(nil, "https://basalt.madefor.cc/2.5/install.lua", true, "compressed") < 
     error("Failed to install Basalt 2.5!")
   end
 end
+
+shell.run("mv basalt.lua factory/basalt.lua")
 
 -- msgpack.lua needs some patches to work with CC:Tweaked's Lua 5.2
 local msgpackPatches = {
@@ -129,9 +130,9 @@ for _, patch in ipairs(msgpackPatches) do
 end
 
 print("Installing msgpack...")
-local msgpackFile = io.open("msgpack.lua", "w")
+local msgpackFile = io.open("factory/msgpack.lua", "w")
 if msgpackFile == nil then
-  error("Failed to open msgpack.lua!")
+  error("Failed to open factory/msgpack.lua!")
 end
 msgpackFile:write(msgpackStr)
 msgpackFile:close()
@@ -151,9 +152,9 @@ if lualzw.decompress(compressedLogistics) ~= logisticsRawStr then
 end
 
 print("Installing Logistics...")
-local logisticsFile = io.open("logistics.lua", "wb")
+local logisticsFile = io.open("factory/logistics.lua", "wb")
 if logisticsFile == nil then
-  error("Failed to open logistics.lua!")
+  error("Failed to open factory/logistics.lua!")
 end
 logisticsFile:write(compressedLogistics)
 logisticsFile:close()
@@ -173,9 +174,9 @@ if lualzw.decompress(compressedFactory) ~= factoryRawStr then
 end
 
 print("Installing Factory...")
-local factoryFile = io.open("factory.lua", "wb")
+local factoryFile = io.open("factory/factory.lua", "wb")
 if factoryFile == nil then
-  error("Failed to open factory.lua!")
+  error("Failed to open factory/factory.lua!")
 end
 factoryFile:write(compressedFactory)
 factoryFile:close()
