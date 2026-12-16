@@ -57,7 +57,7 @@ jobs:
             check_artifacts: true
         
       - name: Rename artifact
-        run: mv ./dist/* ./dist/minified-lua.zip
+        run: cp ./dist/* ./dist/minified-lua.zip
         
       - name: Zip unminified scripts
         run: zip ./dist/lua.zip *.lua
