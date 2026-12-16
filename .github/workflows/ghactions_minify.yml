@@ -30,6 +30,8 @@ jobs:
           unzip darklua.zip
           chmod +x darklua
           sudo mv darklua /usr/local/bin/
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Minify Lua files
         run: |
@@ -47,6 +49,8 @@ jobs:
           darklua process $GITHUB_WORKSPACE $GITHUB_WORKSPACE/dist/
 
       - name: Upload minified scripts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         uses: actions/upload-artifact@v4
         with:
           name: minified-lua
