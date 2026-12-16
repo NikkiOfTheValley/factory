@@ -70,7 +70,7 @@ if wget(nil, "https://basalt.madefor.cc/2.5/install.lua", true, "compressed") < 
   end
 end
 
-shell.run("mv basalt.lua " .. shell.dir() .. "/factory/basalt.lua")
+shell.run("mv /basalt.lua " .. shell.dir() .. "/factory/basalt.lua")
 
 -- msgpack.lua needs some patches to work with CC:Tweaked's Lua 5.2
 local msgpackPatches = {
@@ -183,6 +183,6 @@ end
 factoryFile:write(compressedFactory)
 factoryFile:close()
 
-if wget(shell.dir() .. "factory/run.lua", "https://github.com/NikkiOfTheValley/factory/raw/refs/heads/main/run.lua") < 0 then
+if wget(shell.dir() .. "/factory/run.lua", "https://github.com/NikkiOfTheValley/factory/raw/refs/heads/main/run.lua") < 0 then
   error("Failed to install Factory run script!")
 end
