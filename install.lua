@@ -57,9 +57,11 @@ if wget("factory/lualzw.lua", "https://raw.githubusercontent.com/Rochet2/lualzw/
 end
 
 -- The lualzw library is required to compress the
--- Factory and Logistics scripts, so it is installed
--- and `require()`ed first.
-local lualzw = require("factory.lualzw")
+-- Factory and Logistics scripts.
+-- The reason why we load the library like this is because
+-- doing require() on a local path when using `wget run` just
+-- doesn't work.
+local lualzw = load(io.open("factory/lualzw.lua", "r"):read("a"))
 
 if wget(nil, "https://basalt.madefor.cc/2.5/install.lua", true, "compressed") < 0 then
   print("Failed to run Basalt install script from basalt.madefor.cc, trying downloading from GitHub!")
