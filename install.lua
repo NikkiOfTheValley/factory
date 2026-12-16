@@ -61,7 +61,7 @@ end
 -- The reason why we load the library like this is because
 -- doing require() on a local path when using `wget run` just
 -- doesn't work.
-local lualzw = load(io.open("factory/lualzw.lua", "r"):read("a"))
+local lualzw = load(io.open("factory/lualzw.lua", "r"):read("a"))()
 
 if wget(nil, "https://basalt.madefor.cc/2.5/install.lua", true, "compressed") < 0 then
   print("Failed to run Basalt install script from basalt.madefor.cc, trying downloading from GitHub!")
