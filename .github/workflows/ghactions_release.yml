@@ -56,8 +56,11 @@ jobs:
             # default false, just try to download from the last one
             check_artifacts: true
         
+      - name: Rename artifact
+        run: mv ./dist/*.zip ./dist/minified-lua.zip
+        
       - name: Zip unminified scripts
-        run: find . -name "*.lua" -print | zip ./dist/lua.zip -@
+        run: zip ./dist/lua.zip *.lua
 
       - name: Create GitHub Release and Upload Assets
         env:
