@@ -12,7 +12,7 @@ on:
 
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
-  minify:
+  release:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -20,7 +20,7 @@ jobs:
       
       - name: Download minified scripts
         id: download-artifact
-        uses: dawidd6/action-download-artifact@<REF>
+        uses: dawidd6/action-download-artifact@v28
         with:
             # Optional, GitHub token, a Personal Access Token with `public_repo` scope if needed
             # Required, if the artifact is from a different repo
