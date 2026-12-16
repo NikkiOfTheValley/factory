@@ -52,7 +52,7 @@ end
 
 shell.run("mkdir factory")
 
-if wget(shell.dir() .. "factory/lualzw.lua", "https://raw.githubusercontent.com/Rochet2/lualzw/refs/heads/master/lualzw.lua") < 0 then
+if wget(shell.dir() .. "/factory/lualzw.lua", "https://raw.githubusercontent.com/Rochet2/lualzw/refs/heads/master/lualzw.lua") < 0 then
   error("Failed to install lualzw!")
 end
 
@@ -61,7 +61,7 @@ end
 -- The reason why we load the library like this is because
 -- doing require() on a local path when using `wget run` just
 -- doesn't work.
-local lualzw = load(io.open("factory/lualzw.lua", "r"):read("a"))()
+local lualzw = load(io.open(shell.dir() .. "/factory/lualzw.lua", "r"):read("a"))()
 
 if wget(nil, "https://basalt.madefor.cc/2.5/install.lua", true, "compressed") < 0 then
   print("Failed to run Basalt install script from basalt.madefor.cc, trying downloading from GitHub!")
@@ -70,7 +70,7 @@ if wget(nil, "https://basalt.madefor.cc/2.5/install.lua", true, "compressed") < 
   end
 end
 
-shell.run("mv basalt.lua " .. shell.dir() .. "factory/basalt.lua")
+shell.run("mv basalt.lua " .. shell.dir() .. "/factory/basalt.lua")
 
 -- msgpack.lua needs some patches to work with CC:Tweaked's Lua 5.2
 local msgpackPatches = {
@@ -132,9 +132,9 @@ for _, patch in ipairs(msgpackPatches) do
 end
 
 print("Installing msgpack...")
-local msgpackFile = io.open("factory/msgpack.lua", "w")
+local msgpackFile = io.open(shell.dir() .. "/factory/msgpack.lua", "w")
 if msgpackFile == nil then
-  error("Failed to open factory/msgpack.lua!")
+  error("Failed to open " .. shell.dir() .. "/factory/msgpack.lua!")
 end
 msgpackFile:write(msgpackStr)
 msgpackFile:close()
@@ -154,9 +154,9 @@ if lualzw.decompress(compressedLogistics) ~= logisticsRawStr then
 end
 
 print("Installing Logistics...")
-local logisticsFile = io.open(shell.dir() .. "factory/logistics.lzw", "w+b")
+local logisticsFile = io.open(shell.dir() .. "/factory/logistics.lzw", "w+b")
 if logisticsFile == nil then
-  error("Failed to open " .. shell.dir() .. "factory/logistics.lzw!")
+  error("Failed to open " .. shell.dir() .. "/factory/logistics.lzw!")
 end
 logisticsFile:write(compressedLogistics)
 logisticsFile:close()
@@ -176,13 +176,13 @@ if lualzw.decompress(compressedFactory) ~= factoryRawStr then
 end
 
 print("Installing Factory...")
-local factoryFile = io.open(shell.dir() .. "factory/factory.lzw", "w+b")
+local factoryFile = io.open(shell.dir() .. "/factory/factory.lzw", "w+b")
 if factoryFile == nil then
-  error("Failed to open " .. shell.dir() .. "factory/factory.lzw!")
+  error("Failed to open " .. shell.dir() .. "/factory/factory.lzw!")
 end
 factoryFile:write(compressedFactory)
 factoryFile:close()
 
-if wget("factory/run.lua", "https://github.com/NikkiOfTheValley/factory/raw/refs/heads/main/run.lua") < 0 then
+if wget(shell.dir() .. "factory/run.lua", "https://github.com/NikkiOfTheValley/factory/raw/refs/heads/main/run.lua") < 0 then
   error("Failed to install Factory run script!")
 end
