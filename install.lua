@@ -131,12 +131,20 @@ for _, patch in ipairs(msgpackPatches) do
   msgpackStr = string.gsub(msgpackStr, patch.original, patch.new, patch.max_replacements)
 end
 
-print("Installing msgpack...")
-local msgpackFile = io.open(shell.dir() .. "/factory/msgpack.lua", "w")
-if msgpackFile == nil then
-  error("Failed to open " .. shell.dir() .. "/factory/msgpack.lua!")
+print("Compressing msgpack...")
+local compressedMsgpack = lualzw.compress(msgpackStr)
+
+print("Checking msgpack integrity...")
+if lualzw.decompress(compressedMsgpack) ~= msgpackStr then
+  error("msgpack integrity check failed!")
 end
-msgpackFile:write(msgpackStr)
+
+print("Installing msgpack...")
+local msgpackFile = io.open(shell.dir() .. "/factory/msgpack.lzw", "w")
+if msgpackFile == nil then
+  error("Failed to open " .. shell.dir() .. "/factory/msgpack.lzw!")
+end
+msgpackFile:write(compressedMsgpack)
 msgpackFile:close()
 
 print("Downloading Logistics...")

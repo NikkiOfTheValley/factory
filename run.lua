@@ -14,10 +14,12 @@ local function getCompressedScript(path)
     if decompressed == nil then
         error("Failed to decompress " .. path .. ": " .. lzwErr)
     end
-    return load(decompressed)
+    return load(decompressed, path, "bt", _ENV)
 end
 
 -- Preload the decompressed Logistics library
 package.preload["logistics"] = getCompressedScript("logistics.lzw")
+-- Preload the decompressed msgpack library
+package.preload["msgpack"] = getCompressedScript("msgpack.lzw")
 
 getCompressedScript("factory.lzw")()
