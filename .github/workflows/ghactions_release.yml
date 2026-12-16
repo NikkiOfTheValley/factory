@@ -65,15 +65,15 @@ jobs:
       - name: Compress scripts
         run: |
           mkdir ./dist
-          zip ./dist/lua.zip *.lua
-          zip ./dist/minified-lua.zip ./minified/*.lua
+          tar -czvf ./dist/lua.tar.gz ./ *.lua
+          tar -czvf ./dist/minified-lua.tar.gz ./minified/*.lua
 
       - name: Create GitHub Release and Upload Assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "${{ github.ref_name }}" \
-            ./dist/minified-lua.zip \
-            ./dist/lua.zip \
+            ./dist/minified-lua.tar.gz \
+            ./dist/lua.tar.gz \
             --title "Release ${{ github.ref_name }}" \
             --generate-notes
