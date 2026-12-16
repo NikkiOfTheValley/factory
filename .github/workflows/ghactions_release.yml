@@ -61,6 +61,7 @@ jobs:
         
       - name: Compress scripts
         run: |
+          mkdir ./dist
           zip ./dist/lua.zip *.lua
           zip ./dist/minified-lua.zip ./minified/*.lua
 
