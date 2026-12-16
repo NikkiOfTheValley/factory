@@ -1,0 +1,3 @@
+-- Factory runner script. Loads and decompresses
+-- Factory's scripts.
+-- Author: NikkiOfTheValley
