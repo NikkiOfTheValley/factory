@@ -569,43 +569,44 @@ end
 function Logistics.updateStockLevels()
   for sIdx, stockLevelConfig in ipairs(Logistics.config.stockLevelConfigs) do
     -- Skip `stockLevelConfig`s that have an outstanding request
+    local hasOutstandingRequest = false
     for _, req in pairs(Logistics.outstandingRequests) do
       if req.stockLevelConfig == stockLevelConfig then
-        goto continue
+        hasOutstandingRequest = true
       end
     end
 
-    local items = Logistics.filterStock(Logistics.generateFilter(stockLevelConfig))
+    if not hasOutstandingRequest then
+      local items = Logistics.filterStock(Logistics.generateFilter(stockLevelConfig))
 
-    local count = 0
-    if #items > 0 then
-      for _, item in ipairs(items) do
-        count = count + item.count
+      local count = 0
+      if #items > 0 then
+        for _, item in ipairs(items) do
+          count = count + item.count
+        end
       end
-    end
 
-    if stockLevelConfig.level == "up to" then
-      error("Not implemented!")
-    elseif stockLevelConfig.level == "at least" then
-      if count < stockLevelConfig.count then
-        local filter = {
-          name = stockLevelConfig.name,
-          nbt = stockLevelConfig.nbt
-        }
+      if stockLevelConfig.level == "up to" then
+        error("Not implemented!")
+      elseif stockLevelConfig.level == "at least" then
+        if count < stockLevelConfig.count then
+          local filter = {
+            name = stockLevelConfig.name,
+            nbt = stockLevelConfig.nbt
+          }
 
-        local recipes = Logistics.getRecipesWithResult(Logistics.generateFilter(filter))
+          local recipes = Logistics.getRecipesWithResult(Logistics.generateFilter(filter))
 
-        for _, recipe in ipairs(recipes) do
-          if Logistics.checkHaveItemsForRecipe(recipe) == true then
-            Logistics.sendRequest(recipe, stockLevelConfig)
-            ldebug("sent req:", idx, "->", recipe.address)
-            break
+          for _, recipe in ipairs(recipes) do
+            if Logistics.checkHaveItemsForRecipe(recipe) == true then
+              Logistics.sendRequest(recipe, stockLevelConfig)
+              ldebug("sent req:", idx, "->", recipe.address)
+              break
+            end
           end
         end
       end
     end
-
-    ::continue::
   end
 end
 
