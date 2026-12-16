@@ -49,18 +49,20 @@ jobs:
             # will download only those artifacts with a name that matches this regular expression
             # https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions
             name: minified-lua
+            # Optional, a directory where to extract artifact(s), defaults to the current directory
+            path: ./minified
             # Optional, check the workflow run to whether it has an artifact
             # then will get the last available artifact from the previous workflow
             # default false, just try to download from the last one
             check_artifacts: true
+            # Optional, choose to unpack the downloaded artifact(s) using `unzip` system utility
+            # default false
+            use_unzip: true
         
-      - name: Rename artifact
+      - name: Compress scripts
         run: |
-          mkdir ./dist
-          cp ./*.zip ./dist/minified-lua.zip
-        
-      - name: Zip unminified scripts
-        run: zip ./dist/lua.zip *.lua
+          zip ./dist/lua.zip *.lua
+          zip ./dist/minified-lua.zip ./minified/*.lua
 
       - name: Create GitHub Release and Upload Assets
         env:
