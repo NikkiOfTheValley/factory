@@ -50,9 +50,40 @@ local function wget(filename, url, run, ...)
   return 0
 end
 
+local lualzwURL = "https://raw.githubusercontent.com/Rochet2/lualzw/refs/heads/master/lualzw.lua"
+local basaltURL = "https://basalt.madefor.cc/2.5/install.lua"
+local basaltGithubURL =
+"https://raw.githubusercontent.com/Pyroxenium/Basalt2/refs/heads/basalt2.5/bundle/basalt.compressed.lua"
+local msgpackURL = "https://github.com/kieselsteini/msgpack/raw/refs/heads/master/msgpack.lua"
+local releaseURL = ""
+
+print("-- Factory Install Script --")
+print("Factory version:")
+print("(1) Minified latest release")
+print("    (default, recommended)")
+print("(2) Latest release")
+print("    (Factory, Logistics, and msgpack")
+print("     are not human-readable)")
+print("(3) Development version")
+print("    (fully human-readable)")
+
+local devVersion = false
+local input = tonumber(io.read())
+if input == 3 then
+  releaseURL = "https://github.com/NikkiOfTheValley/factory/raw/refs/heads/main/"
+  devVersion = true
+  print("Installing development version...")
+elseif input == 2 then
+  releaseURL = "https://github.com/NikkiOfTheValley/factory/releases/latest/download/"
+  print("Installing latest release...")
+else
+  releaseURL = "https://github.com/NikkiOfTheValley/factory/releases/latest/download/minified-"
+  print("Installing minified latest release...")
+end
+
 shell.run("mkdir factory")
 
-if wget(shell.dir() .. "/factory/lualzw.lua", "https://raw.githubusercontent.com/Rochet2/lualzw/refs/heads/master/lualzw.lua") < 0 then
+if wget(shell.dir() .. "/factory/lualzw.lua", lualzwURL) < 0 then
   error("Failed to install lualzw!")
 end
 
@@ -63,9 +94,9 @@ end
 -- doesn't work.
 local lualzw = load(io.open(shell.dir() .. "/factory/lualzw.lua", "r"):read("a"))()
 
-if wget(nil, "https://basalt.madefor.cc/2.5/install.lua", true, "compressed") < 0 then
+if wget(nil, basaltURL, true, "compressed") < 0 then
   print("Failed to run Basalt install script from basalt.madefor.cc, trying downloading from GitHub!")
-  if wget("basalt.lua", "https://raw.githubusercontent.com/Pyroxenium/Basalt2/refs/heads/basalt2.5/bundle/basalt.compressed.lua") < 0 then
+  if wget("basalt.lua", basaltGithubURL) < 0 then
     error("Failed to install Basalt 2.5!")
   end
 end
@@ -121,7 +152,7 @@ local utf8len = utf8.len
 }
 
 print("Downloading msgpack...")
-local msgpackStr = wgetStr("https://github.com/kieselsteini/msgpack/raw/refs/heads/master/msgpack.lua")
+local msgpackStr = wgetStr(msgpackURL)
 if msgpackStr == nil then
   error("Failed to download msgpack!")
 end
@@ -131,66 +162,104 @@ for _, patch in ipairs(msgpackPatches) do
   msgpackStr = string.gsub(msgpackStr, patch.original, patch.new, patch.max_replacements)
 end
 
-print("Compressing msgpack...")
-local compressedMsgpack = lualzw.compress(msgpackStr)
+if not devVersion then
+  print("Compressing msgpack...")
+  local compressedMsgpack = lualzw.compress(msgpackStr)
 
-print("Checking msgpack integrity...")
-if lualzw.decompress(compressedMsgpack) ~= msgpackStr then
-  error("msgpack integrity check failed!")
+  print("Checking msgpack integrity...")
+  if lualzw.decompress(compressedMsgpack) ~= msgpackStr then
+    error("msgpack integrity check failed!")
+  end
+
+  print("Installing msgpack...")
+  local msgpackFile = io.open(shell.dir() .. "/factory/msgpack.lzw", "w+b")
+  if msgpackFile == nil then
+    error("Failed to open " .. shell.dir() .. "/factory/msgpack.lzw!")
+  end
+  msgpackFile:write(compressedMsgpack)
+  msgpackFile:close()
+else
+  print("Installing msgpack...")
+  local msgpackFile = io.open(shell.dir() .. "/factory/msgpack.lua", "w+")
+  if msgpackFile == nil then
+    error("Failed to open " .. shell.dir() .. "/factory/msgpack.lzw!")
+  end
+  msgpackFile:write(msgpackStr)
+  msgpackFile:close()
 end
 
-print("Installing msgpack...")
-local msgpackFile = io.open(shell.dir() .. "/factory/msgpack.lzw", "w")
-if msgpackFile == nil then
-  error("Failed to open " .. shell.dir() .. "/factory/msgpack.lzw!")
-end
-msgpackFile:write(compressedMsgpack)
-msgpackFile:close()
 
 print("Downloading Logistics...")
-local logisticsRawStr = wgetStr("https://github.com/NikkiOfTheValley/factory/raw/refs/heads/main/logistics.lua")
+local logisticsRawStr = wgetStr(releaseURL .. "logistics.lua")
 if logisticsRawStr == nil then
   error("Failed to download Logistics library!")
 end
 
-print("Compressing Logistics...")
-local compressedLogistics = lualzw.compress(logisticsRawStr)
+if not devVersion then
+  print("Compressing Logistics...")
+  local compressedLogistics = lualzw.compress(logisticsRawStr)
 
-print("Checking Logistics integrity...")
-if lualzw.decompress(compressedLogistics) ~= logisticsRawStr then
-  error("Logistics integrity check failed!")
-end
+  print("Checking Logistics integrity...")
+  if lualzw.decompress(compressedLogistics) ~= logisticsRawStr then
+    error("Logistics integrity check failed!")
+  end
 
-print("Installing Logistics...")
-local logisticsFile = io.open(shell.dir() .. "/factory/logistics.lzw", "w+b")
-if logisticsFile == nil then
-  error("Failed to open " .. shell.dir() .. "/factory/logistics.lzw!")
+  print("Installing Logistics...")
+  local logisticsFile = io.open(shell.dir() .. "/factory/logistics.lzw", "w+b")
+  if logisticsFile == nil then
+    error("Failed to open " .. shell.dir() .. "/factory/logistics.lzw!")
+  end
+  logisticsFile:write(compressedLogistics)
+  logisticsFile:close()
+else
+  print("Installing Logistics...")
+  local logisticsFile = io.open(shell.dir() .. "/factory/logistics.lua", "w+")
+  if logisticsFile == nil then
+    error("Failed to open " .. shell.dir() .. "/factory/logistics.lua!")
+  end
+  logisticsFile:write(logisticsRawStr)
+  logisticsFile:close()
 end
-logisticsFile:write(compressedLogistics)
-logisticsFile:close()
 
 print("Downloading Factory...")
-local factoryRawStr = wgetStr("https://github.com/NikkiOfTheValley/factory/raw/refs/heads/main/factory.lua")
+local factoryRawStr = wgetStr(releaseURL .. "factory.lua")
 if factoryRawStr == nil then
   error("Failed to download Factory!")
 end
 
-print("Compressing Factory...")
-local compressedFactory = lualzw.compress(factoryRawStr)
+if not devVersion then
+  print("Compressing Factory...")
+  local compressedFactory = lualzw.compress(factoryRawStr)
 
-print("Checking Factory integrity...")
-if lualzw.decompress(compressedFactory) ~= factoryRawStr then
-  error("Factory integrity check failed!")
+  print("Checking Factory integrity...")
+  if lualzw.decompress(compressedFactory) ~= factoryRawStr then
+    error("Factory integrity check failed!")
+  end
+
+  print("Installing Factory...")
+  local factoryFile = io.open(shell.dir() .. "/factory/factory.lzw", "w+b")
+  if factoryFile == nil then
+    error("Failed to open " .. shell.dir() .. "/factory/factory.lzw!")
+  end
+  factoryFile:write(compressedFactory)
+  factoryFile:close()
+else
+  print("Installing Factory...")
+  local factoryFile = io.open(shell.dir() .. "/factory/factory.lua", "w+")
+  if factoryFile == nil then
+    error("Failed to open " .. shell.dir() .. "/factory/factory.lua!")
+  end
+  factoryFile:write(factoryRawStr)
+  factoryFile:close()
 end
 
-print("Installing Factory...")
-local factoryFile = io.open(shell.dir() .. "/factory/factory.lzw", "w+b")
-if factoryFile == nil then
-  error("Failed to open " .. shell.dir() .. "/factory/factory.lzw!")
-end
-factoryFile:write(compressedFactory)
-factoryFile:close()
-
-if wget(shell.dir() .. "/factory/run.lua", "https://github.com/NikkiOfTheValley/factory/raw/refs/heads/main/run.lua") < 0 then
+if wget(shell.dir() .. "/factory/run.lua", releaseURL .. "run.lua") < 0 then
   error("Failed to install Factory run script!")
+end
+
+print("Factory is now installed!")
+if not devVersion then
+  print("Run Factory by running factory/run.lua")
+else
+  print("Run Factory by running factory/factory.lua")
 end
