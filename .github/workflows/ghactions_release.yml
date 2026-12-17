@@ -61,19 +61,13 @@ jobs:
             # Optional, choose to unpack the downloaded artifact(s) using `unzip` system utility
             # default false
             use_unzip: true
-        
-      - name: Compress scripts
-        run: |
-          mkdir ./dist
-          tar -czvf ./dist/lua.tar.gz ./ *.lua
-          tar -czvf ./dist/minified-lua.tar.gz ./minified/*.lua
 
       - name: Create GitHub Release and Upload Assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "${{ github.ref_name }}" \
-            ./dist/minified-lua.tar.gz \
-            ./dist/lua.tar.gz \
+            ./*.lua \
+            ./minified/*.lua \
             --title "Release ${{ github.ref_name }}" \
             --generate-notes
