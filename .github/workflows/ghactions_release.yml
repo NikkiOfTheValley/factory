@@ -74,6 +74,6 @@ jobs:
         run: |
           gh release create "${{ github.ref_name }}" \
             ./*.lua \
-            ./minified/minified-*.lua
+            ./minified/minified-*.lua \
             --title "Release ${{ github.ref_name }}" \
             --generate-notes
