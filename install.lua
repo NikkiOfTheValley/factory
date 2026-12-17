@@ -100,7 +100,7 @@ if wget(nil, basaltURL, true, "compressed") < 0 then
     error("Failed to install Basalt 2.5!")
   end
 else
-  shell.run("mv /basalt.lua " .. shell.dir() .. "/factory/basalt.lua")
+  shell.run("mv /basalt.lua factory/basalt.lua")
 end
 
 -- msgpack.lua needs some patches to work with CC:Tweaked's Lua 5.2
@@ -160,7 +160,7 @@ end
 print("Patching msgpack...")
 for i, patch in ipairs(msgpackPatches) do
   local str, cnt = string.gsub(msgpackStr, patch.original, patch.new, patch.max_replacements)
-  
+
   -- Make sure the patch was actually applied
   if cnt == 0 then
     term.setTextColor(colors.orange)
