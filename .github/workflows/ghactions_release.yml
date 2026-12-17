@@ -65,7 +65,7 @@ jobs:
       - name: Rename minified files
         run: |
           cd ./minified
-          find -type f -name "*.lua" -execdir mv {} "minified-{}" \;
+          for filename in *.lua; do mv "$filename" "minified-${filename}"; done;
           cd ../
 
       - name: Create GitHub Release and Upload Assets
