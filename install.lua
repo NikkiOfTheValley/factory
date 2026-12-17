@@ -96,12 +96,12 @@ local lualzw = load(io.open(shell.dir() .. "/factory/lualzw.lua", "r"):read("a")
 
 if wget(nil, basaltURL, true, "compressed") < 0 then
   print("Failed to run Basalt install script from basalt.madefor.cc, trying downloading from GitHub!")
-  if wget("basalt.lua", basaltGithubURL) < 0 then
+  if wget(shell.dir() .. "/factory/basalt.lua", basaltGithubURL) < 0 then
     error("Failed to install Basalt 2.5!")
   end
+else
+  shell.run("mv /basalt.lua " .. shell.dir() .. "/factory/basalt.lua")
 end
-
-shell.run("mv /basalt.lua /factory/basalt.lua")
 
 -- msgpack.lua needs some patches to work with CC:Tweaked's Lua 5.2
 local msgpackPatches = {
