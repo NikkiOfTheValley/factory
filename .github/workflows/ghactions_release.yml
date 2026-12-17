@@ -61,6 +61,10 @@ jobs:
             # Optional, choose to unpack the downloaded artifact(s) using `unzip` system utility
             # default false
             use_unzip: true
+      
+      - name: Rename minified files
+        run: |
+          find minified -type f -name "*.lua" -execdir mv {} "minified-{}" \;
 
       - name: Create GitHub Release and Upload Assets
         env:
@@ -68,5 +72,6 @@ jobs:
         run: |
           gh release create "${{ github.ref_name }}" \
             ./*.lua \
+            ./minified/minified-*.lua
             --title "Release ${{ github.ref_name }}" \
             --generate-notes
