@@ -158,8 +158,30 @@ if msgpackStr == nil then
 end
 
 print("Patching msgpack...")
-for _, patch in ipairs(msgpackPatches) do
-  msgpackStr = string.gsub(msgpackStr, patch.original, patch.new, patch.max_replacements)
+for i, patch in ipairs(msgpackPatches) do
+  local str, cnt = string.gsub(msgpackStr, patch.original, patch.new, patch.max_replacements)
+  
+  -- Make sure the patch was actually applied
+  if cnt == 0 then
+    term.setTextColor(colors.orange)
+    print("Failed to apply msgpack patch #" .. tonumber(i) .. "!")
+    term.setTextColor(colors.white)
+    print("Continue? (y/N)")
+    print("(this is very likely to lead to a broken install)")
+    local input = string.lower(io.read())
+    if input == "y" or input == "yes" then
+      -- Do nothing
+    else
+      -- Exit
+      print("Stopping install!")
+      print("It is highly recommended to delete")
+      print("all installed files & directories")
+      print("before trying again!")
+      error("", 0)
+    end
+  else
+    msgpackStr = str
+  end
 end
 
 if not devVersion then
