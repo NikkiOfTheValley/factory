@@ -18,8 +18,8 @@ local function getCompressedScript(path)
 end
 
 -- Preload the decompressed Logistics library
-package.preload["logistics"] = getCompressedScript("logistics.lzw")
+package.preload["logistics"] = getCompressedScript(shell.dir() .. "/logistics.lzw")
 -- Preload the decompressed msgpack library
-package.preload["msgpack"] = getCompressedScript("msgpack.lzw")
+package.preload["msgpack"] = getCompressedScript(shell.dir() .. "/msgpack.lzw")
 
-getCompressedScript("factory.lzw")()
+getCompressedScript(shell.dir() .. "/factory.lzw")()
