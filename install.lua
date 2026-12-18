@@ -118,7 +118,7 @@ local mtype = math.type or function(value)
   if value ~= value or value == math.huge or value == -math.huge then
     return "float"
   end
-  if value % 1 == 0 then
+  if value %% 1 == 0 then
     return "integer"
   else
     return "float"
