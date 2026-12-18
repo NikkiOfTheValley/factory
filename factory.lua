@@ -1162,7 +1162,7 @@ recipeEditorItemSelect:onSelect(function(self, index, item)
     if slotIndex ~= 0 then
       if index == 1 then
         -- Handle the "None" selection
-        currentRecipeInputIndices:get()[slotIndex] = nil
+        table.remove(currentRecipeInputIndices:get(), slotIndex)
         currentRecipeInputIndices:touch()
 
         if isCraftingRecipe:get() then
