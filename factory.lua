@@ -956,7 +956,7 @@ end)
 duplicateRecipeButton:onClickUp(function()
   local index = recipesTable.selected
   if not index then
-    toast:warning("Select a recipe first")
+    toast:warning("Select a recipe first!")
     return
   end
 
@@ -1005,7 +1005,7 @@ end)
 editRecipeButton:onClickUp(function()
   local index = recipesTable.selected
   if not index then
-    toast:warning("Select a recipe first")
+    toast:warning("Select a recipe first!")
     return
   end
 
@@ -1075,7 +1075,7 @@ end)
 deleteRecipeButton:onClickUp(function()
   local index = recipesTable.selected
   if not index then
-    toast:warning("Select a recipe first")
+    toast:warning("Select a recipe first!")
     return
   end
 
@@ -1177,7 +1177,7 @@ recipeEditorItemSelect:onSelect(function(self, index, item)
         end
       end
     else
-      toast:warning("Select a slot first")
+      toast:warning("Select a slot first!")
       self:clearSelection()
     end
   else
