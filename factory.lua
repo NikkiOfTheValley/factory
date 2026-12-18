@@ -2,7 +2,7 @@
 -- main event loop for the Logistics library.
 -- Author: NikkiOfTheValley
 
-local version = "Factory v0.1.0"
+local version = "Factory v0.1.1"
 
 local pretty = require("cc.pretty")
 local basalt = require("basalt")
@@ -80,6 +80,8 @@ local currentRecipeInputCounts = basalt.state({})
 local currentRecipeResult = basalt.state({})
 local selectedSlotIdx = basalt.state(0)
 
+local gaugeItemSelectList = basalt.state({})
+
 -- Data owned by the logistics library
 
 local outstandingReqCount = basalt.state(0)
@@ -87,6 +89,7 @@ local outstandingRequests = basalt.state({})
 local stock = basalt.state(logistics.stock)
 local newestItems = basalt.state({})
 local recipes = basalt.state({})
+local stockLevelConfigs = basalt.state({})
 
 -- Config
 
@@ -594,6 +597,144 @@ local deleteRecipeButton = recipesPageButtonRow:addButton({
 })
 
 --* Gauges page *--
+
+local gaugesPageFlexColumn = gaugesPage:addColumn({
+  x = 1,
+  y = 1,
+  width = basalt.fill(),
+  height = basalt.fill(),
+  gap = 1,
+  padding = 1,
+})
+
+local gaugeTable = gaugesPageFlexColumn:addTable({
+  width = "{self.parent.width - self.x}",
+  height = 8,
+  scrollbar = "auto",
+  columns = {
+    { title = "Cnt",        width = 5 },
+    { title = "Item" },
+    { title = "NBT Filter", width = 10 },
+    { title = "Lvl",        width = 8 },
+  },
+  data = stockLevelConfigs:map(function(configs)
+    local res = {}
+
+    for i, config in ipairs(configs) do
+      -- Generate a filter for the item specified by the
+      -- config
+      local itemFilter = logistics.generateFilter(config)
+      -- Get the count of items that match the filter
+      local itemCount = logistics.getStockItemCount(itemFilter)
+
+      -- Format itemCount into a string
+      local stockCountText = tostring(itemCount)
+      if itemCount > 1000 then
+        stockCountText = tostring(itemCount / 1000) .. "k"
+      end
+
+      -- Format the stockLevelConfig's count field
+      -- into a string
+      local levelCountText = tostring(config.count)
+      if config.count > 1000 then
+        levelCountText = tostring(config.count / 1000) .. "k"
+      end
+
+      -- NBT element in the item table passed to formatItemName()
+      local formattedNBT = nil
+
+      -- Displayed string in the NBT Filter column
+      local nbtStr = ""
+      if config.nbt then
+        if #config.nbt > 0 then
+          nbtStr = "NBT"
+          -- The only time formattedNBT should have a value
+          -- is when a specific NBT value is being filtered
+          -- for, as the output of formatItemName won't make
+          -- much sense otherwise.
+          formattedNBT = config.nbt
+        elseif #config.nbt == 0 then
+          nbtStr = "No NBT"
+        end
+      else
+        nbtStr = "Any NBT"
+      end
+
+      local lvlStr = ""
+      if config.level == "up to" then
+        lvlStr = "<= " .. levelCountText
+      elseif config.level == "at least" then
+        lvlStr = ">= " .. levelCountText
+      else
+        lvlStr = "??"
+        toast:warning("Invalid gauge level condition!")
+      end
+
+      local nameStr = formatItemName({ name = config.name, nbt = formattedNBT })
+      res[i] = { stockCountText, nameStr, nbtStr, lvlStr }
+    end
+
+    return res
+  end),
+})
+
+local gaugesPageButtonRow = gaugesPageFlexColumn:addRow({
+  width = basalt.fill(),
+  height = basalt.auto(),
+  name = "gaugesPageButtonRow",
+  gap = 1,
+  justify = "end"
+})
+
+local newGaugeButton = gaugesPageButtonRow:addButton({
+  width = basalt.auto(),
+  text = "New",
+})
+
+local deleteGaugeButton = gaugesPageButtonRow:addButton({
+  width = basalt.auto(),
+  text = "Delete",
+})
+
+local gaugeItemSelectDropdown = gaugesPage:addDropdown({
+  x = 2,
+  y = "{gaugesPageButtonRow.y}",
+  name = "gaugeItemSelectDropdown",
+  width = 10,
+  text = "Item",
+  dropHeight = 4,
+  items = gaugeItemSelectList:map(function(value)
+    return value
+  end),
+})
+
+local gaugeLvlSelectDropdown = gaugesPage:addDropdown({
+  x = "{gaugeItemSelectDropdown.x}",
+  y = "{gaugeItemSelectDropdown.y + 2}",
+  name = "gaugeLvlSelectDropdown",
+  width = 10,
+  text = "Level",
+  dropHeight = 2,
+  items = { "at least", "up to" },
+})
+
+local gaugeCountSelectInput = gaugesPage:addInput({
+  x = "{gaugeLvlSelectDropdown.x + gaugeLvlSelectDropdown.width + 1}",
+  y = "{gaugeLvlSelectDropdown.y}",
+  name = "gaugeCountSelectInput",
+  width = 10,
+  placeholder = "Count"
+})
+
+local gaugeNBTFilterDropdown = gaugesPage:addDropdown({
+  x = "{gaugeLvlSelectDropdown.x}",
+  y = "{gaugeLvlSelectDropdown.y + 2}",
+  name = "gaugeNBTFilterDropdown",
+  width = 12,
+  text = "NBT Filter",
+  dropHeight = 2,
+  items = { "No NBT", "Any NBT", "NBT" },
+})
 
 --* Stock page *--
 
@@ -1395,6 +1536,285 @@ recipeEditorExitButton:onClickUp(function()
   resumeLogistics()
 end)
 
+-- Gauges menu actions
+
+-- Pauses logistics if the user is in the gauges menu,
+-- since editing Logistics.config.stockLevelConfigs
+-- while the logistics update loop is running could
+-- easily lead to race conditions and invalid states.
+tabs:onChange(function(self, index, title)
+  -- We use the literal title of the gauges tabs
+  -- instead of its index to allow for future tab
+  -- reordering
+  if title == "Gauges" then
+    pauseLogistics()
+  else
+    resumeLogistics()
+  end
+end)
+
+-- Handles updating gaugeItemSelectList
+recipes:subscribe(function(value, _)
+  -- Clear the list first, since iterating over the
+  -- recipes will miss removed recipes
+  gaugeItemSelectList:set({})
+
+  local maxLength = 10
+  local list = gaugeItemSelectList:get()
+  for i, recipe in ipairs(value) do
+    local str = formatItemName(recipe.result)
+    list[i] = str
+    maxLength = math.max(maxLength, #str)
+  end
+  gaugeItemSelectList:touch()
+  gaugeItemSelectDropdown.width = maxLength + 2
+end)
+
+newGaugeButton:onClickUp(function()
+  if not gaugeTable.selected then
+    toast:warning("Select a gauge first!")
+    return
+  end
+
+  local gauge = stockLevelConfigs:get()[gaugeTable.selected]
+  local newGauge = {
+    name = gauge.name,
+    nbt = gauge.nbt,
+    level = gauge.level,
+    count = gauge.count
+  }
+  table.insert(stockLevelConfigs:get(), newGauge)
+  stockLevelConfigs:touch()
+end)
+
+deleteGaugeButton:onClickUp(function()
+  if not gaugeTable.selected then
+    toast:warning("Select a gauge first!")
+    return
+  end
+
+  table.remove(stockLevelConfigs:get(), gaugeTable.selected)
+end)
+
+-- Used to make sure the gaugeItemSelectDropdown doesn't try
+-- to set gaugeTable's data when gaugeTable:onSelect is called
+local selectionFromProgram = false
+
+-- Checks if the current selection is from the user
+-- Returns 2 values:
+-- 1. true if the selection is from the user
+-- 2. true if the selection should be cleared
+local function checkIsUserSelection()
+  if selectionFromProgram == true then
+    -- Reset selectionFromProgram
+    selectionFromProgram = false
+    return false, false
+  end
+
+  if not gaugeTable.selected then
+    toast:warning("Select a gauge first!")
+    return false, true
+  end
+
+  return true, false
+end
+
+gaugeTable:onSelect(function(self, index, row)
+  -- Get the selected config
+  local config = stockLevelConfigs:get()[index]
+
+  if config == nil then
+    toast:error("Invalid gauge selection!")
+    gaugeTable:select(false)
+    return
+  end
+
+  -- Set the count
+  gaugeCountSelectInput.text = tostring(config.count)
+
+  -- Generate a filter using the config
+  local filter = logistics.generateFilter({
+    name = config.name,
+    nbt = config.nbt
+  })
+
+  local numRecipes = #logistics.getRecipesWithResult(filter)
+
+  -- Warn the user if the selected gauge has
+  -- multiple matching recipes.
+  -- Of course, this could be intentional,
+  -- but a spurious warning is better than
+  -- a messed up logistics network.
+  if numRecipes > 1 then
+    toast:warning("Selected gauge has multiple matching recipes!")
+  end
+
+  -- Get the first recipe that matches the filter
+  local recipeIdx = logistics.getRecipeIndexWithResult(filter)
+
+  -- Make sure gaugeItemSelectDropdown doesn't try
+  -- to modify gaugeTable's data on the next line
+  selectionFromProgram = true
+  -- Select the recipe in the item select dropdown
+  gaugeItemSelectDropdown:selectItem(recipeIdx)
+
+  -- Set selectionFromProgram again so we can select
+  -- the level
+  selectionFromProgram = true
+  -- Select the level
+  if config.level == "at least" then
+    gaugeLvlSelectDropdown:selectItem(1)
+  elseif config.level == "up to" then
+    gaugeLvlSelectDropdown:selectItem(2)
+  else
+    toast:warning("Selected gauge has an invalid level!")
+    gaugeLvlSelectDropdown:clearSelection()
+  end
+
+  -- Set selectionFromProgram again so we can select
+  -- the NBT filter
+  selectionFromProgram = true
+  -- Select the NBT filter
+  if config.nbt == "" then
+    gaugeNBTFilterDropdown:selectItem(1)
+  elseif config.nbt == nil then
+    gaugeNBTFilterDropdown:selectItem(2)
+  else
+    gaugeNBTFilterDropdown:selectItem(3)
+  end
+
+  -- Reset selectionFromProgram
+  selectionFromProgram = false
+end)
+
+gaugeItemSelectDropdown:onSelect(function(self, index, item)
+  -- Check if the selection is from the user
+  local valid, clear = checkIsUserSelection()
+  if not valid then
+    if clear then
+      self:clearSelection()
+      return
+    end
+  end
+
+  -- Get the selected config
+  local config = stockLevelConfigs:get()[gaugeTable.selected]
+  -- Get the selected recipe's result
+  local result = recipes:get()[index].result
+  -- Set its name to the selected recipe's name field
+  config.name = result.name
+
+  if result.nbt ~= nil then
+    -- If the recipe has NBT, set the config's
+    -- NBT field to the recipe's NBT field
+    config.nbt = result.nbt
+    gaugeNBTFilterDropdown:selectItem(3)
+  else
+    -- Otherwise, set the config's NBT field
+    -- to nil, meaning no NBT filtering
+    config.nbt = nil
+  end
+
+  stockLevelConfigs:touch()
+end)
+
+gaugeLvlSelectDropdown:onSelect(function(self, index, item)
+  -- Check if the selection is from the user
+  local valid, clear = checkIsUserSelection()
+  if not valid then
+    if clear then
+      self:clearSelection()
+      return
+    end
+  end
+
+  -- Get the selected config
+  local config = stockLevelConfigs:get()[gaugeTable.selected]
+
+  if index == 1 then
+    config.level = "at least"
+    stockLevelConfigs:touch()
+  elseif index == 2 then
+    -- "up to" isn't implemented, so
+    -- warn the user about that and
+    -- force select "at least"
+    toast:warning("'up to' is not implemented!")
+    self:selectItem(1)
+    return
+    --config.level = "up to"
+    --stockLevelConfigs:touch()
+  else
+    toast:warning("Invalid level selection!")
+    self:clearSelection()
+    return
+  end
+end)
+
+gaugeCountSelectInput:onEnter(function(self)
+  if not gaugeTable.selected then
+    toast:warning("Select a gauge first!")
+    self.text = ""
+    return
+  end
+
+  -- Get the selected config
+  local config = stockLevelConfigs:get()[gaugeTable.selected]
+
+  -- Convert the input text into a number
+  local num = tonumber(self.text)
+  -- Make sure the input text was convertible
+  if num == nil then
+    toast:warning("Invalid input!")
+    return
+  end
+
+  -- Set the count
+  config.count = num
+  stockLevelConfigs:touch()
+end)
+
+gaugeNBTFilterDropdown:onSelect(function(self, index, item)
+  -- Check if the selection is from the user
+  local valid, clear = checkIsUserSelection()
+  if not valid then
+    if clear then
+      self:clearSelection()
+      return
+    end
+  end
+
+  -- Get the selected config
+  local config = stockLevelConfigs:get()[gaugeTable.selected]
+
+  if index == 1 then
+    -- no NBT
+    config.nbt = ""
+    stockLevelConfigs:touch()
+  elseif index == 2 then
+    -- any NBT
+    config.nbt = nil
+    stockLevelConfigs:touch()
+  elseif index == 3 then
+    -- NBT
+
+    -- It isn't allowed to select NBT
+    -- using this dropdown, since trying
+    -- to fit every NBT value into the
+    -- dropdown would make it difficult
+    -- to navigate.
+
+    -- Warn the user and clear the
+    -- selection
+    toast:warning("NBT can't be set here! Use the item dropdown!")
+    self:clearSelection()
+    return
+  else
+    toast:warning("Invalid NBT filter selection!")
+    self:clearSelection()
+    return
+  end
+end)
+
 -- Update logistics logic
 basalt.schedule(function()
   -- Startup delay, so the startup
@@ -1426,6 +1846,7 @@ end
 
 logistics.configLoadCallback = function()
   recipes:set(logistics.config.recipes)
+  stockLevelConfigs:set(logistics.config.stockLevelConfigs)
 end
 
 logistics.stockUpdateCallback = function()
