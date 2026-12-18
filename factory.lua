@@ -896,13 +896,17 @@ local recipeEditorExitButton = recipeEditorButtonRow:addButton({
 --* Application actions *--
 
 local function pauseLogistics()
-  logisticsPaused:set(true)
-  toast:info("Logistics paused", 1)
+  if not logisticsPaused:get() then
+    logisticsPaused:set(true)
+    toast:info("Logistics paused", 1)
+  end
 end
 
 local function resumeLogistics()
-  logisticsPaused:set(false)
-  toast:info("Logistics resumed", 1)
+  if logisticsPaused:get() then
+    logisticsPaused:set(false)
+    toast:info("Logistics resumed", 1)
+  end
 end
 
 local function getKeyIndex(tbl, key)
