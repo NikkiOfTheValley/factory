@@ -1397,6 +1397,11 @@ end)
 
 -- Update logistics logic
 basalt.schedule(function()
+  -- Startup delay, so the startup
+  -- messages are displayed long enough
+  -- to read them
+  sleep(2)
+
   while true do
     if not logisticsPaused:get() then
       logistics.updateStock()
