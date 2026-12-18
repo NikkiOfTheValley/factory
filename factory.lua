@@ -155,7 +155,7 @@ end
 
 local function loadConfig()
   toast:info("Loading settings and valid items database")
-  local settings = loadFile("config")
+  local settings = loadFile("factory_settings")
   local items = loadFile("valid_items")
 
   if settings ~= nil then
