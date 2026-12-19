@@ -443,8 +443,8 @@ function Logistics.sendRequest(recipe, stockLevelConfig)
 
       -- make sure to limit the index
       local maxIdx = math.min(#recipe.inputs, idx + 8)
-      for i = 0, maxIdx - 1 do
-        local input = recipe.inputs[idx + i]
+      for i = idx, maxIdx do
+        local input = recipe.inputs[i]
         table.insert(package, Logistics.generateRequestFilter(input))
       end
 
