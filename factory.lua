@@ -2,7 +2,7 @@
 -- main event loop for the Logistics library.
 -- Author: NikkiOfTheValley
 
-local version = "Factory v0.1.1"
+local version = "Factory v0.2.0"
 
 local pretty = require("cc.pretty")
 local basalt = require("basalt")
@@ -78,6 +78,7 @@ local isCraftingRecipe = basalt.state(false)
 local currentRecipeInputIndices = basalt.state({})
 local currentRecipeInputCounts = basalt.state({})
 local currentRecipeResult = basalt.state({})
+local currentRecipeAddressList = basalt.state({})
 local selectedSlotIdx = basalt.state(0)
 
 local gaugeItemSelectList = basalt.state({})
@@ -560,7 +561,18 @@ recipesTable = recipesPageFlexColumn:addTable({
 
       local nameStr = formatItemName(item)
       maxNameStrLength = math.max(maxNameStrLength, #nameStr)
-      res[i] = { nameStr, recipe.address, nbtStr }
+
+      local addressStr = ""
+      if type(recipe.address) == "string" then
+        addressStr = recipe.address
+      elseif type(recipe.address) == "table" then
+        addressStr = recipe.address[1]
+      else
+        addressStr = "Invalid"
+        toast:warning("Recipe address type invalid! (" .. type(recipe.address) .. ")")
+      end
+
+      res[i] = { nameStr, addressStr, nbtStr }
     end
     recipesTable.columns[1].width = maxNameStrLength
 
@@ -955,7 +967,7 @@ local recipeEditorItemSelect = recipeEditorFrame:addDropdown({
         return recipeEditorNonCraftingItemList.y + recipeEditorNonCraftingItemList.height
       end
     else
-      return 6
+      return 10
     end
   end),
   name = "recipeEditorItemSelect",
@@ -996,11 +1008,38 @@ recipeEditorFrame:addLabel({
   text = "Crafting Request"
 })
 
-local recipeEditorAddressInput = recipeEditorFrame:addInput({
+local recipeEditorAddressList = recipeEditorFrame:addList({
   x = "{self.parent.width - self.width - 1}",
   y = 4,
+  name = "recipeEditorAddressList",
+  width = 20,
+  height = 3,
+  items = currentRecipeAddressList:map(function(value)
+    return value
+  end)
+})
+
+local recipeEditorAddressInput = recipeEditorFrame:addInput({
+  x = "{self.parent.width - self.width - 1}",
+  y = "{recipeEditorAddressList.y + recipeEditorAddressList.height}",
   width = 20,
   placeholder = "Address",
+})
+
+local recipeEditorAddAddressButton = recipeEditorFrame:addButton({
+  x = "{self.parent.width - self.width - 5}",
+  y = "{recipeEditorAddressList.y + recipeEditorAddressList.height + 1}",
+  width = basalt.auto(),
+  height = 1,
+  text = "+"
+})
+
+local recipeEditorRemoveAddressButton = recipeEditorFrame:addButton({
+  x = "{self.parent.width - self.width - 1}",
+  y = "{recipeEditorAddressList.y + recipeEditorAddressList.height + 1}",
+  width = basalt.auto(),
+  height = 1,
+  text = "-"
 })
 
 local recipeEditorButtonRow = recipeEditorFrame:addRow({
@@ -1084,6 +1123,7 @@ newRecipeButton:onClickUp(function()
 
   isCraftingRecipe:set(false)
   recipeEditorAddressInput.text = ""
+  currentRecipeAddressList:set({})
   currentRecipeInputIndices:set({})
   currentRecipeInputCounts:set({})
   currentRecipeResult:set({})
@@ -1109,7 +1149,7 @@ duplicateRecipeButton:onClickUp(function()
 
   -- Set all the non-table keys first,
   -- since they aren't copied by reference
-  local newRecipe = { craftingRequest = recipe.craftingRequest, address = recipe.address }
+  local newRecipe = { craftingRequest = recipe.craftingRequest }
 
   -- Copy the result
   local newRecipeResult = {}
@@ -1121,6 +1161,20 @@ duplicateRecipeButton:onClickUp(function()
   end
 
   newRecipe.result = newRecipeResult
+
+  -- Copy the address
+  if type(recipe.address) == "string" then
+    -- Directly set the address
+    newRecipe.address = recipe.address
+  elseif type(recipe.address) == "table" then
+    -- Copy the address table
+    newRecipe.address = {}
+    for i, address in ipairs(recipe.address) do
+      newRecipe.address[i] = address
+    end
+  else
+    toast:error("Recipe address type invalid! (" .. type(recipe.address) .. ")")
+  end
 
   -- Copy the inputs
   local newRecipeInputs = {}
@@ -1163,7 +1217,9 @@ editRecipeButton:onClickUp(function()
 
   local recipe = recipes:get()[index]
   isCraftingRecipe:set(recipe.craftingRequest)
-  recipeEditorAddressInput.text = recipe.address
+
+
+  currentRecipeAddressList:set({})
   currentRecipeInputIndices:set({})
   currentRecipeInputCounts:set({})
   currentRecipeResult:set({})
@@ -1175,6 +1231,21 @@ editRecipeButton:onClickUp(function()
   result.nbt = recipe.result.nbt
   result.count = recipe.result.count
   currentRecipeResult:touch()
+
+  -- Set the address
+  if type(recipe.address) == "string" then
+    -- Directly set the address
+    currentRecipeAddressList:get()[1] = recipe.address
+    currentRecipeAddressList:touch()
+  elseif type(recipe.address) == "table" then
+    -- Copy the address table
+    for i, address in ipairs(recipe.address) do
+      currentRecipeAddressList:get()[i] = address
+    end
+    currentRecipeAddressList:touch()
+  else
+    toast:error("Recipe address type invalid! (" .. type(recipe.address) .. ")")
+  end
 
   if recipe.craftingRequest then
     for i = 1, 9 do
@@ -1235,6 +1306,52 @@ deleteRecipeButton:onClickUp(function()
 end)
 
 -- Recipe editor actions
+
+recipeEditorAddressList:onSelect(function(self, index, item)
+  recipeEditorAddressInput.text = tostring(item)
+end)
+
+recipeEditorAddressInput:onChange(function(self, value, oldValue)
+  if #currentRecipeAddressList:get() == 1 then
+    -- Single address mode
+    currentRecipeAddressList:get()[1] = value
+    currentRecipeAddressList:touch()
+    -- Make sure the selection is persistent
+    recipeEditorAddressList:select(1)
+  elseif #currentRecipeAddressList:get() > 1 then
+    -- Multi-address mode
+    if not recipeEditorAddressList.selected then
+      self.text = oldValue
+      toast:warning("Select an address first!")
+    else
+      local idx = recipeEditorAddressList.selected
+      currentRecipeAddressList:get()[idx] = value
+      currentRecipeAddressList:touch()
+      -- Make sure the selection is persistent
+      recipeEditorAddressList:select(idx)
+    end
+  end
+end)
+
+recipeEditorAddAddressButton:onClickUp(function()
+  table.insert(currentRecipeAddressList:get(), "Address")
+  currentRecipeAddressList:touch()
+  -- Select the created item
+  recipeEditorAddressList:select(#currentRecipeAddressList:get())
+end)
+
+recipeEditorRemoveAddressButton:onClickUp(function ()
+  if not recipeEditorAddressList.selected then
+    toast:warning("Select an address first!")
+    return
+  end
+  local idx = recipeEditorAddressList.selected
+  -- Remove the item
+  table.remove(currentRecipeAddressList:get(), idx)
+  currentRecipeAddressList:touch()
+  -- Move the selection one item backwards
+  recipeEditorAddressList:select(idx - 1)
+end)
 
 recipeEditorAddItemButton:onClickUp(function()
   -- Get the first item in the valid items list
@@ -1467,7 +1584,22 @@ recipeEditorConfirmButton:onClickUp(function()
   local result = currentRecipeResult:get()
 
   recipe.craftingRequest = isCraftingRecipe:get()
-  recipe.address = recipeEditorAddressInput.text
+
+  -- Set the address
+  if #currentRecipeAddressList:get() == 0 then
+    recipe.address = "Address"
+    toast:warning("No address set, setting to default!")
+  elseif #currentRecipeAddressList:get() == 1 then
+    -- Set the address to a string
+    recipe.address = currentRecipeAddressList:get()[1]
+  else
+    -- Copy the address table
+    recipe.address = {}
+    for i, address in ipairs(currentRecipeAddressList:get()) do
+      recipe.address[i] = address
+    end
+  end
+
   recipe.result = {
     name = result.name,
     nbt = result.nbt,

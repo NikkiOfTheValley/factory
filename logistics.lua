@@ -4,7 +4,7 @@
 -- Author: NikkiOfTheValley
 
 local Logistics = {}
-Logistics.version = "Logistics v0.1.1"
+Logistics.version = "Logistics v0.2.0"
 
 local pretty = require("cc.pretty")
 Logistics.ticker = peripheral.find("Create_StockTicker")
@@ -37,6 +37,8 @@ Logistics.defaultConfig = {
         name = "minecraft:crafting_table",
         count = 1
       },
+      -- Address can either be a string, or a table of strings
+      -- if there are multiple possible destinations
       address = "Mechanical Crafter"
     },
     -- Package recipe example
@@ -119,6 +121,18 @@ Logistics.stockUpdateCallback = function() end
 local function ldebug(...)
   if Logistics.debug == true then
     print(...)
+  else
+    local args = {}
+    for i = 1, select("#", ...) do
+      args[i] = tostring(select(i, ...))
+    end
+    local str = table.concat(args, " ") .. "\n"
+    local f = io.open("log.txt", "a")
+    if f == nil then
+      error("couldn't open log.txt")
+    end
+    f:write(str)
+    f:close()
   end
 end
 
@@ -405,12 +419,12 @@ Logistics.outstandingRequests = {
 }
 
 -- Adds an outstanding request
-function Logistics.addOutstandingRequest(recipe, stockLevelConfig)
+function Logistics.addOutstandingRequest(recipe, stockLevelConfig, address)
   local count = Logistics.getStockItemCount(Logistics.generateFilter(stockLevelConfig))
 
   local request = {
     result = recipe.result,
-    address = recipe.address,
+    address = address,
     stockLevelConfig = stockLevelConfig,
     stockCountAtTimeOfRequest = count
   }
@@ -418,7 +432,7 @@ function Logistics.addOutstandingRequest(recipe, stockLevelConfig)
   Logistics.outstandingReqUpdateCallback()
 end
 
-function Logistics.sendRequest(recipe, stockLevelConfig)
+function Logistics.sendRequest(recipe, stockLevelConfig, address)
   if recipe.craftingRequest then
     -- Crafting requests use the redstone
     -- requester, since the stock ticker
@@ -432,9 +446,9 @@ function Logistics.sendRequest(recipe, stockLevelConfig)
       end
     end
     Logistics.requester.setCraftingRequest(1, table.unpack(package))
-    Logistics.requester.setAddress(recipe.address)
+    Logistics.requester.setAddress(address)
     Logistics.requester.request()
-    Logistics.addOutstandingRequest(recipe, stockLevelConfig)
+    Logistics.addOutstandingRequest(recipe, stockLevelConfig, address)
   else
     -- loop over every package in the inputs,
     -- which is every 9 items since a package is 9 slots
@@ -448,10 +462,10 @@ function Logistics.sendRequest(recipe, stockLevelConfig)
         table.insert(package, Logistics.generateRequestFilter(input))
       end
 
-      Logistics.ticker.requestFiltered(recipe.address, table.unpack(package))
+      Logistics.ticker.requestFiltered(address, table.unpack(package))
     end
 
-    Logistics.addOutstandingRequest(recipe, stockLevelConfig)
+    Logistics.addOutstandingRequest(recipe, stockLevelConfig, address)
   end
 end
 
@@ -619,16 +633,27 @@ function Logistics.updateStockLevels()
 
           -- Iterate through all the Recipes that match this StockLevelConfig
           for idx, recipe in ipairs(recipes) do
-
-            -- Make sure the Recipe doesn't use an address
-            -- that already has an outstanding request
-            if not Logistics.addressHasOutstandingRequest(recipe.address) then
-              -- Select the first Recipe that we have the
-              -- items for
-              if Logistics.checkHaveItemsForRecipe(recipe) == true then
-                Logistics.sendRequest(recipe, stockLevelConfig)
-                ldebug("sent req:", idx, "->", recipe.address)
-                break
+            -- Select the first Recipe that we have the
+            -- items for
+            if Logistics.checkHaveItemsForRecipe(recipe) == true then
+              -- Make sure the Recipe doesn't use an address
+              -- that already has an outstanding request
+              if type(recipe.address) == "string" then
+                if not Logistics.addressHasOutstandingRequest(recipe.address) then
+                  Logistics.sendRequest(recipe, stockLevelConfig, recipe.address)
+                  ldebug("sent req:", idx, "->", recipe.address)
+                  break
+                end
+              elseif type(recipe.address) == "table" then
+                for _, address in pairs(recipe.address) do
+                  if not Logistics.addressHasOutstandingRequest(address) then
+                    Logistics.sendRequest(recipe, stockLevelConfig, address)
+                    ldebug("sent req:", idx, "->", address)
+                    break
+                  end
+                end
+              else
+                error("Invalid recipe address type! (was " .. type(recipe.address) .. ")")
               end
             end
           end
