@@ -34,6 +34,9 @@ Do not try to run it from anywhere else, as the script is very likely to break.
 ### Create a Recipe
 You can assign its `Input`s and `Result` from all the items   Factory has ever seen in the stock, even if that item isn't currently in the stock. <br>
 That information is stored in the `valid_items` file, so it is recommended to keep the `valid_items` file when resetting the configuration.
+The `Address` list is a list of all the addresses Factory can send the request to. <br>
+If one `Address` already has an outstanding request, Factory will use the other ones. <br>
+This allows multiple requests to be processed in parallel.
 ### Create a Gauge
 You can assign its `Item` to an item produced by a Recipe. <br> 
 The Gauge's `Cnt` (Count) is the number of items in the stock. <br>
