@@ -73,7 +73,5 @@ fixed yet.
   shutting off sections of a factory that are not in use.
 * Priority for different Recipes, allowing the user to select a 
   specific Recipe to use unless the ingredients are not available or there is an outstanding request.
-* Multi-Address Recipes, allowing the user to select multiple 
-  addresses per Recipe that will be used in parallel to process multiple requests at once. <br>
-  For example, in the current version, assigning 2 Recipes to a single "Mixer" address will cause the Gauges assigned to the Recipes to wait for each other to complete. <br>
-  With a Multi-Address Recipe, the user could simply add "Mixer 1" and "Mixer 2" to the list of addresses, and both Gauges could send their requests in parallel.
+* Ability for more than one instance of Factory to request resources from another through wireless modems,
+  to allow for multiple factories to share resources via trains.
